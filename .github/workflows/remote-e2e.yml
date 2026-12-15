@@ -22,7 +22,7 @@ jobs:
 
       - name: Install nix
         run: |
-          curl --proto '=https' --tlsv1.2 -sSfL https://install.determinate.systems/nix | sh -s -- install linux --no-confirm --init none
+          curl --proto '=https' --tlsv1.2 -sSfL https://install.determinate.systems/nix | sh -s -- install linux --no-confirm
           echo /nix/var/nix/profiles/default/bin >> "$GITHUB_PATH"
 
       - name: Build the console and the binary
@@ -37,7 +37,8 @@ jobs:
         working-directory: src/web
         run: |
           eval "$(e2e/remote/nix-env.sh)"
-          export PLAYWRIGHT_BROWSERS_PATH=$(nix build --no-link --print-out-paths nixpkgs#playwright-driver.browsers)
+          PLAYWRIGHT_BROWSERS_PATH=$(nix build --no-link --print-out-paths nixpkgs#playwright-driver.browsers)
+          export PLAYWRIGHT_BROWSERS_PATH
           nix develop --accept-flake-config .. -c pnpm e2e:remote
 
       - name: Keep the logs of a failed run
