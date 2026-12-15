@@ -132,15 +132,8 @@ jobs:
           git diff --exit-code -- src/routeTree.gen.ts
 
   clippy:
-    runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && (vars.CI_RUNNER_LABEL || 'selfhosted') || 'ubuntu-latest' }}
-    container:
-      image: rust:1.99.1-bookworm
-      volumes:
-        - deskhaven-ci-registry:/usr/local/cargo/registry
-        - deskhaven-ci-git:/usr/local/cargo/git
-        - deskhaven-ci-target:/ci-target
-    env:
-      CARGO_TARGET_DIR: /ci-target/clippy
+    runs-on: ubuntu-latest
+    container: rust:1.99.1-bookworm
     steps:
       - name: checkout
         run: |
@@ -167,13 +160,8 @@ jobs:
       - run: cargo deny check
 
   test:
-    runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && (vars.CI_RUNNER_LABEL || 'selfhosted') || 'ubuntu-latest' }}
-    container:
-      image: rust:1.99.1-bookworm
-      volumes:
-        - deskhaven-ci-registry:/usr/local/cargo/registry
-        - deskhaven-ci-git:/usr/local/cargo/git
-        - deskhaven-ci-target:/ci-target
+    runs-on: ubuntu-latest
+    container: rust:1.99.1-bookworm
     services:
       pg16:
         image: postgres:16
@@ -197,8 +185,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      CARGO_TARGET_DIR: /ci-target/test
     steps:
       - name: checkout
         run: |

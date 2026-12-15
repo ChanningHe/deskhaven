@@ -24,17 +24,6 @@ if [ "${CI_SKIP_APT:-0}" != "1" ]; then
     pkg-config protobuf-compiler libsodium-dev libssl-dev >/dev/null
 fi
 
-# cargo never prunes a persistent build directory.
-CI_TARGET_MAX_GB="${CI_TARGET_MAX_GB:-50}"
-if [ -n "${CARGO_TARGET_DIR:-}" ] && [ -d "$CARGO_TARGET_DIR" ]; then
-  used_mb="$(du -sm "$CARGO_TARGET_DIR" | cut -f1)"
-  echo "build cache $CARGO_TARGET_DIR: ${used_mb} MB (limit ${CI_TARGET_MAX_GB} GB)"
-  if [ "$used_mb" -ge $((CI_TARGET_MAX_GB * 1024)) ]; then
-    rm -rf "$CARGO_TARGET_DIR"
-    echo "build cache cleared"
-  fi
-fi
-
 rustup toolchain install --profile minimal
 rustc --version
 
@@ -60,10 +49,6 @@ prebuilt_url() {
 
 install_prebuilt() {
   local bin_dir="${CARGO_HOME:-$HOME/.cargo}/bin" tmp
-  if [ -x "$bin_dir/$1" ] && cargo "${1#cargo-}" --version 2>/dev/null | grep -qF " $2"; then
-    echo "$1 $2 already installed"
-    return
-  fi
   grep -qF "  $4" "$TOOLS_SHA256" || {
     echo "::error::$TOOLS_SHA256 has no entry for $4" >&2
     exit 1
