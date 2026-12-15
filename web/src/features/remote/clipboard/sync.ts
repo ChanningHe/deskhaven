@@ -66,6 +66,12 @@ export class ClipboardSync {
     return text
   }
 
+  /** A text sent by hand need not be on the local clipboard, so the baseline stays. */
+  sent(text: string): void {
+    this.#peer = normalized(text)
+    this.#pending = null
+  }
+
   remote(text: string): string | null {
     const seen = normalized(text)
     this.#peer = seen

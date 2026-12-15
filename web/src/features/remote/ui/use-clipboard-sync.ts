@@ -219,7 +219,7 @@ export function useClipboardSync({
     },
     send: (text) => {
       const sent = session.clipboard(text)
-      if (sent) sync.pasted(text)
+      if (sent) sync.sent(text)
       return sent
     },
     onGesture: () => {

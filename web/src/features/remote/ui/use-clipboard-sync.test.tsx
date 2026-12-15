@@ -298,6 +298,13 @@ describe('useClipboardSync: send by hand', () => {
     expect(session.pasted).toEqual(['pasted here'])
   })
 
+  it('never lets the automatic read send the text copied before the session', async () => {
+    const { session } = await mount('granted')
+    press('send')
+    await focusWindow()
+    expect(session.pasted).toEqual(['pasted here'])
+  })
+
   it('sends even with the automatic sync off, or a text the device already has', async () => {
     const { session } = await mount('granted', { enabled: false })
     press('send')
