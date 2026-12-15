@@ -162,20 +162,16 @@ jobs:
   test:
     runs-on: ubuntu-latest
     container: rust:1.99.1-bookworm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { db: sqlite, pg: "17" }
+          - { db: pg16, pg: "16" }
+          - { db: pg17, pg: "17" }
     services:
-      pg16:
-        image: postgres:16
-        env:
-          POSTGRES_USER: deskhaven
-          POSTGRES_PASSWORD: deskhaven
-          POSTGRES_DB: deskhaven_test
-        options: >-
-          --health-cmd "pg_isready -U deskhaven"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-      pg17:
-        image: postgres:17
+      postgres:
+        image: postgres:${{ matrix.pg }}
         env:
           POSTGRES_USER: deskhaven
           POSTGRES_PASSWORD: deskhaven
@@ -194,43 +190,20 @@ jobs:
           git checkout -q -f FETCH_HEAD
           git clean -ffdxq
       - run: .github/ci-setup.sh cargo-nextest@${{ env.CARGO_NEXTEST_VERSION }}
-      - name: build the tests
+      - name: tests
+        env:
+          DB: ${{ matrix.db }}
         run: |
-          cargo nextest list --workspace --all-targets --list-type binaries-only --message-format json >"$RUNNER_TEMP/binaries.json"
-          cargo metadata --format-version 1 --all-features --no-deps >"$RUNNER_TEMP/cargo.json"
-      - name: tests (SQLite, PostgreSQL 16 and 17)
-        shell: bash
-        run: |
-          set -uo pipefail
-          suite() {
-            local profile=ci
-            if [ -n "$2" ]; then
-              export DESKHAVEN_TEST_PG_URL="$2" DESKHAVEN_TEST_REQUIRE_PG=1
-              profile=ci-pg
-            fi
-            # No cargo here: a missing web/dist makes every cargo call relink the binaries the other suites run.
-            cargo nextest run --profile "$profile" --binaries-metadata "$RUNNER_TEMP/binaries.json" \
-              --cargo-metadata "$RUNNER_TEMP/cargo.json" --workspace-remap . >"$RUNNER_TEMP/test-$1.log" 2>&1
-          }
-          names=(sqlite pg16 pg17)
-          urls=("" postgres://deskhaven:deskhaven@pg16:5432/deskhaven_test postgres://deskhaven:deskhaven@pg17:5432/deskhaven_test)
-          pids=()
-          for i in 0 1 2; do
-            suite "${names[$i]}" "${urls[$i]}" &
-            pids+=("$!")
-          done
-          status=0
-          for i in 0 1 2; do
-            name="${names[$i]}"
-            if wait "${pids[$i]}"; then result=passed; else result=FAILED; status=1; fi
-            echo "::group::$name: $result"
-            cat "$RUNNER_TEMP/test-$name.log"
-            echo "::endgroup::"
-          done
-          exit "$status"
-      - run: cargo xtask gen-openapi --check
-      - run: cargo xtask gen-strategy-catalog --check
-      - run: cargo xtask docs --check
+          if [ "$DB" != sqlite ]; then
+            export DESKHAVEN_TEST_PG_URL=postgres://deskhaven:deskhaven@postgres:5432/deskhaven_test DESKHAVEN_TEST_REQUIRE_PG=1
+          fi
+          cargo nextest run --profile ci --workspace --all-targets
+      - if: matrix.db == 'sqlite'
+        run: cargo xtask gen-openapi --check
+      - if: matrix.db == 'sqlite'
+        run: cargo xtask gen-strategy-catalog --check
+      - if: matrix.db == 'sqlite'
+        run: cargo xtask docs --check
 
   e2e:
     runs-on: ubuntu-latest
