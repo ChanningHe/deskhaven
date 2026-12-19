@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   remote-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - name: Fetch sources
@@ -44,7 +44,7 @@ jobs:
           nix develop --accept-flake-config .. -c pnpm e2e:remote
 
       - name: Keep the logs of a failed run
-        if: failure()
+        if: failure() && hashFiles('src/web/e2e-results/remote/**') != ''
         working-directory: src/web
         run: tar -C e2e-results -czf "$RUNNER_TEMP/remote-e2e-results.tgz" remote
 
