@@ -33,12 +33,14 @@ jobs:
             pnpm -C web build &&
             cargo build -p deskhaven'
 
+      - name: Playwright browsers
+        working-directory: src/web
+        run: nix develop --accept-flake-config .. -c pnpm exec playwright install --with-deps chromium firefox
+
       - name: Real-client E2E
         working-directory: src/web
         run: |
           eval "$(e2e/remote/nix-env.sh)"
-          PLAYWRIGHT_BROWSERS_PATH=$(nix build --no-link --print-out-paths nixpkgs#playwright-driver.browsers)
-          export PLAYWRIGHT_BROWSERS_PATH
           nix develop --accept-flake-config .. -c pnpm e2e:remote
 
       - name: Keep the logs of a failed run
